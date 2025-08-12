@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PDV Festa</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background:#121212; color:#fff; }
+  h1, h2, h3 { margin: 0 0 10px; }
+
+  .container { display: grid; grid-template-columns: 1.3fr 360px; gap: 18px; max-width:1200px; margin:0 auto; }
+  .card { border-radius:10px; padding:12px; box-shadow:0 6px 18px rgba(0,0,0,0.4); }
+  .produtos { background:#1e1e1e; }
+  .carrinho { background:#2a2a2a; }
+
+  /* Catálogo */
+  .catalog { display:flex; flex-wrap:wrap; gap:12px; }
+  .item { min-width:140px; border:1px solid #333; border-radius:8px; padding:10px; cursor:pointer; background:#222; position:relative; }
+  .item.disabled { opacity:0.5; pointer-events:none; }
+  .item:hover { box-shadow:0 4px 10px rgba(255,255,255,0.05); transform:translateY(-2px); }
+  .item-name { font-weight:600; font-size:16px; }
+  .price { color:#0bff9f; font-weight:700; margin-top:6px; }
+  .badge-falta { position:absolute; top:8px; left:8px; background:#ffcc00; color:#000; padding:4px 6px; border-radius:6px; font-weight:700; font-size:12px; }
+  .badge-qtd { position:absolute; top:8px; right:8px; background:#333; color:#fff; padding:3px 6px; border-radius:6px; font-size:12px; }
+
+  /* Carrinho */
+  .cart { display:flex; flex-direction:column; gap:8px; }
+  .cart-row { display:flex; justify-content:space-between; align-items:center; padding:6px 4px; border-bottom:1px dashed #444; font-size:15px; }
+  .cart-actions { display: flex; gap: 6px; }
+  .cart-actions button { 
+    background:#555; 
+    color:#fff; 
+    border:none; 
+    padding:6px 12px; 
+    border-radius:4px; 
+    cursor:pointer; 
+    font-size:16px; 
+    font-weight:bold;
+  }
+  .cart-actions button:hover { background:#777; }
+  .total { font-size:1.5rem; font-weight:900; color:#0bff9f; text-align:right; }
+
+  button { background:#0bff9f; color:#000; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; }
+  button:hover { opacity:0.85; }
+  button.ghost { background:transparent; border:1px solid #555; color:#fff; }
+
+  /* Telas */
+  .tela { display: none; }
+  .tela.ativa { display: block; }
+
+  /* Segunda tela */
+  .pagamentos-container { display: flex; padding: 10px; gap: 10px; }
+  .resumo-pag { background: #1f3b2f; color: #fff; padding: 15px; border-radius: 5px; flex: 0.4; font-size:16px; }
+  .resumo-pag p { margin: 5px 0; }
+  .resumo-pag .valor { font-size: 1.4rem; font-weight: bold; }
+  .resumo-pag .total-valor { color: #00ff99; font-size: 1.6rem; }
+  .resumo-pag .pago-valor { color: #00bfff; }
+  .resumo-pag .falta-valor { color: #ffcc00; }
+  .resumo-pag .troco-valor { color: #ff6666; }
+
+  .pagamentos { flex: 1; background: #1e1e1e; padding: 10px; border-radius: 5px; }
+  .btn-remover { background: red; color: white; font-size: 14px; padding: 5px; border: none; border-radius: 5px; cursor: pointer; }
+
+  /* Calculadora estilo iPhone retangular arredondada */
+  .calculadora { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .calculadora button { font-size: 20px; padding: 20px; border-radius: 10px; border: none; cursor: pointer; font-weight: bold; width: 100%; height: 60px; }
+  .calculadora button.num { background: #333; color: #fff; }
+  .calculadora button.clear { background: #a5a5a5; color: #000; }
+  .calculadora button.ok { background: #ff9500; color: #fff; }
+  .input-display { font-size: 24px; text-align: right; padding: 10px; background: #000; color:#fff; border-radius: 5px; border: 1px solid #444; }
+
+  /* Admin modal & panel styles */
+  #admin-senha-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9998; align-items:center; justify-content:center; }
+  #painel-admin-full { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0f0f0f; color:#fff; z-index:9997; overflow:auto; padding:24px; }
+  .admin-controls input, .admin-controls select { padding:8px; border-radius:6px; border:none; background:#111; color:#fff; margin-right:8px; }
+  .admin-table { width:100%; border-collapse:collapse; margin-top:8px; }
+  .admin-table th, .admin-table td { padding:8px; border-bottom:1px solid #222; text-align:left; }
+  .admin-row-actions button { margin-right:6px; }
+  .small { font-size:13px; padding:6px 10px; border-radius:6px; }
+</style>
+</head>
+<body>
+
+<!-- PRIMEIRA TELA -->
+<div id="tela-vendas" class="tela ativa">
+  <h1>PDV Festa — Catálogo de Bebidas</h1>
+  <div class="container">
+    <div class="card produtos">
+      <div class="catalog" id="catalog-root">
+        <!-- itens originais (mantidos para compatibilidade) -->
+        <div class="item" onclick="adicionarItem('Vodka', 50)"> <div class="item-name">Vodka</div> <div class="price">R$50</div> </div>
+        <div class="item" onclick="adicionarItem('Gin', 60)"> <div class="item-name">Gin</div> <div class="price">R$60</div> </div>
+        <div class="item" onclick="adicionarItem('Água de Coco', 10)"> <div class="item-name">Água de Coco</div> <div class="price">R$10</div> </div>
+        <div class="item" onclick="adicionarItem('Red Bull', 15)"> <div class="item-name">Red Bull</div> <div class="price">R$15</div> </div>
+      </div>
+    </div>
+    <div class="card carrinho">
+      <h2>Carrinho</h2>
+      <div class="cart" id="lista-itens"></div>
+      <div class="total">Total: R$ <span id="total">0.00</span></div>
+      <button onclick="irParaPagamentos()">Ir para Pagamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- SEGUNDA TELA -->
+<div id="tela-pagamentos" class="tela">
+  <div class="pagamentos-container">
+    <div class="resumo-pag">
+      <h2>Resumo da Venda</h2>
+      <p>Total: <span class="valor total-valor" id="total-compra">0.00</span></p>
+      <p>Pago: <span class="valor pago-valor" id="total-pago">0.00</span></p>
+      <p>Falta: <span class="valor falta-valor" id="falta-pagar">0.00</span></p>
+      <p>Troco: <span class="valor troco-valor" id="troco">0.00</span></p>
+      <h3>Pagamentos:</h3>
+      <ul id="lista-pagamentos"></ul>
+      <button id="finalizar-btn" disabled onclick="finalizarVenda()">Finalizar Venda</button>
+      <button onclick="voltarVendas()">Voltar</button>
+    </div>
+    <div class="pagamentos">
+      <h2>Escolha o Método</h2>
+      <button onclick="abrirMetodo('Dinheiro')">Dinheiro</button>
+      <button onclick="abrirMetodo('Cartão')">Cartão</button>
+      <button onclick="abrirMetodo('Pix')">Pix</button>
+      <div id="metodo-pagamento"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* -----------------------
+   Código PDV original
+   (mantive absolutamente as funções originais)
+   ----------------------- */
+let itens = [];
+let total = 0;
+let pagamentos = [];
+let valorPago = 0;
+
+function adicionarItem(nome, preco) {
+  // checagem extra: se produto está fora de estoque/oculto, impede adicionar
+  if (window.__stock && window.__stock[nome]) {
+    const s = window.__stock[nome];
+    if (!s.visible) { alert('Produto oculto no catálogo.'); return; }
+    if (s.qty <= 0) { alert('Produto em falta.'); return; }
+  }
+
+  let itemExistente = itens.find(i => i.nome === nome);
+  if (itemExistente) {
+    itemExistente.qtd++;
+  } else {
+    itens.push({ nome, preco, qtd: 1 });
+  }
+  atualizarLista();
+}
+
+function alterarQtd(index, delta) {
+  itens[index].qtd += delta;
+  if (itens[index].qtd <= 0) {
+    itens.splice(index, 1);
+  }
+  atualizarLista();
+}
+
+function removerItem(index) {
+  itens.splice(index, 1);
+  atualizarLista();
+}
+
+function atualizarLista() {
+  const lista = document.getElementById('lista-itens');
+  lista.innerHTML = '';
+  total = 0;
+  itens.forEach((item, i) => {
+    total += item.preco * item.qtd;
+    const row = document.createElement('div');
+    row.classList.add('cart-row');
+    row.innerHTML = `
+      <span>${item.nome} (x${item.qtd})</span>
+      <div class="cart-actions">
+        <button onclick="alterarQtd(${i},-1)">-</button>
+        <button onclick="alterarQtd(${i},1)">+</button>
+        <button onclick="removerItem(${i})">X</button>
+      </div>
+      <span>R$${(item.preco * item.qtd).toFixed(2)}</span>
+    `;
+    lista.appendChild(row);
+  });
+  document.getElementById('total').textContent = total.toFixed(2);
+}
+
+function irParaPagamentos() {
+  document.getElementById('tela-vendas').classList.remove('ativa');
+  document.getElementById('tela-pagamentos').classList.add('ativa');
+  document.getElementById('total-compra').textContent = total.toFixed(2);
+  document.getElementById('falta-pagar').textContent = total.toFixed(2);
+}
+
+function voltarVendas() {
+  document.getElementById('tela-pagamentos').classList.remove('ativa');
+  document.getElementById('tela-vendas').classList.add('ativa');
+}
+
+function abrirMetodo(tipo) {
+  const metodoDiv = document.getElementById('metodo-pagamento');
+  metodoDiv.innerHTML = `<h3>${tipo}</h3>
+    <div class="input-display" id="valor-${tipo}">0</div>
+    <div class="calculadora">
+      ${[1,2,3,4,5,6,7,8,9,'C',0,'OK'].map(num => {
+        let classe = 'num';
+        if (num === 'C') classe = 'clear';
+        if (num === 'OK') classe = 'ok';
+        return `<button class="${classe}" onclick="digitar('${tipo}','${num}')">${num}</button>`;
+      }).join('')}
+    </div>`;
+}
+
+function digitar(tipo, valor) {
+  const display = document.getElementById(`valor-${tipo}`);
+  if (valor === 'C') {
+    display.textContent = '0';
+  } else if (valor === 'OK') {
+    let val = parseFloat(display.textContent);
+    if (!isNaN(val) && val > 0) {
+      adicionarPagamento(tipo, val);
+    }
+  } else {
+    if (display.textContent === '0') display.textContent = '';
+    display.textContent += valor;
+  }
+}
+
+function adicionarPagamento(tipo, valor) {
+  pagamentos.push({ tipo, valor });
+  atualizarPagamentos();
+}
+
+function removerPagamento(index) {
+  pagamentos.splice(index, 1);
+  atualizarPagamentos();
+}
+
+function atualizarPagamentos() {
+  const lista = document.getElementById('lista-pagamentos');
+  lista.innerHTML = '';
+  valorPago = 0;
+  pagamentos.forEach((pg, i) => {
+    valorPago += pg.valor;
+    const li = document.createElement('li');
+    li.textContent = `${pg.tipo}: R$${pg.valor.toFixed(2)} `;
+    const btn = document.createElement('button');
+    btn.textContent = 'X';
+    btn.classList.add('btn-remover');
+    btn.onclick = () => removerPagamento(i);
+    li.appendChild(btn);
+    lista.appendChild(li);
+  });
+  if (document.getElementById('total-pago')) document.getElementById('total-pago').textContent = valorPago.toFixed(2);
+  let falta = total - valorPago;
+  if (document.getElementById('falta-pagar')) document.getElementById('falta-pagar').textContent = falta > 0 ? falta.toFixed(2) : '0.00';
+  if (document.getElementById('troco')) document.getElementById('troco').textContent = falta < 0 ? (Math.abs(falta)).toFixed(2) : '0.00';
+  if (document.getElementById('finalizar-btn')) document.getElementById('finalizar-btn').disabled = valorPago < total;
+}
+
+/* original finalizarVenda preserved and will be wrapped by admin code later */
+function finalizarVendaOriginal() {
+  alert("Venda finalizada com sucesso!");
+  itens = [];
+  pagamentos = [];
+  total = 0;
+  valorPago = 0;
+  atualizarLista();
+  atualizarPagamentos();
+  voltarVendas();
+}
+
+/* Ativa atualização inicial do catálogo para mostrar badges/quantidades se necessário */
+document.addEventListener('DOMContentLoaded', () => {
+  // small safety: allow admin script to init stock mapping
+  if (window.__adminInit) window.__adminInit();
+  atualizarCatalogVisuals();
+});
+</script>
+
+<!-- ============================
+     PAINEL ADMINISTRATIVO ADICIONAL
+     (sem botão de copiar conforme pedido)
+     ============================ -->
+
+<!-- botão discreto (três pontinhos) -->
+<button id="admin-btn-abrir" title="Abrir Admin" style="position:fixed;bottom:12px;right:12px;width:48px;height:48px;border-radius:50%;background:#333;color:#fff;border:none;font-size:22px;z-index:9999;cursor:pointer;">⋮</button>
+
+<!-- modal senha -->
+<div id="admin-senha-modal">
+  <div style="background:#1e1e1e;padding:18px;border-radius:8px;width:320px;color:#fff;margin:120px auto 0;max-width:90%;">
+    <h3>Área Administrativa</h3>
+    <p>Digite a senha para acessar o painel</p>
+    <input id="admin-senha" type="password" placeholder="Senha" style="width:100%;padding:8px;border-radius:6px;border:none;margin-top:8px;">
+    <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+      <button onclick="adminEntrar()">Entrar</button>
+      <button onclick="document.getElementById('admin-senha-modal').style.display='none'" class="ghost">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- painel admin -->
+<div id="painel-admin-full">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2>Painel Administrativo</h2>
+    <div>
+      <button onclick="adminSair()" style="background:#ff5a5a;color:#fff;">Sair do Modo Admin</button>
+    </div>
+  </div>
+
+  <div style="margin-top:18px;display:flex;gap:12px;">
+    <button onclick="abrirAba('estoque')" style="padding:8px 12px;">Estoque</button>
+    <button onclick="abrirAba('resumo')" style="padding:8px 12px;">Resumo do Dia</button>
+    <button onclick="abrirAba('historico')" style="padding:8px 12px;">Histórico de Vendas</button>
+  </div>
+
+  <!-- ABA ESTOQUE -->
+  <section id="aba-estoque" style="margin-top:18px;display:none;">
+    <h3>Controle de Estoque</h3>
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Visível</th>
+          <th>Produto</th>
+          <th>Preço</th>
+          <th>Qtd</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="admin-tabela-estoque"></tbody>
+    </table>
+
+    <div style="margin-top:12px;" class="admin-controls">
+      <input id="admin-nome-novo" placeholder="Nome do produto">
+      <input id="admin-preco-novo" placeholder="Preço" type="number" style="width:110px;">
+      <input id="admin-qtd-novo" placeholder="Qtd" type="number" style="width:80px;">
+      <button onclick="adminAdicionarProduto()">Adicionar Produto</button>
+    </div>
+  </section>
+
+  <!-- ABA RESUMO -->
+  <section id="aba-resumo" style="margin-top:18px;display:none;">
+    <h3>Resumo do Dia</h3>
+    <p>Total vendido: R$ <strong id="admin-total-vendido">0.00</strong></p>
+    <p>Nº de vendas: <strong id="admin-num-vendas">0</strong></p>
+    <p>Ticket médio: R$ <strong id="admin-ticket-medio">0.00</strong></p>
+  </section>
+
+  <!-- ABA HISTÓRICO -->
+  <section id="aba-historico" style="margin-top:18px;display:none;">
+    <h3>Histórico de Vendas</h3>
+    <div id="admin-historico-lista" style="margin-top:8px;"></div>
+  </section>
+</div>
+
+<script>
+/* -----------------------
+   Admin: estoque, visibilidade, qtd, histórico
+   ----------------------- */
+
+const ADMIN_SENHA = "102030";
+
+/* adminEstoque inicial — mapping usado para controlar PDV */
+let adminEstoque = [
+  { nome: "Vodka", preco: 50, qty: 20, visible: true }, 
+  { nome: "Gin", preco: 60, qty: 20, visible: true },
+  { nome: "Água de Coco", preco: 10, qty: 10, visible: true },
+  { nome: "Red Bull", preco: 15, qty: 12, visible: true }
+];
+
+let adminVendas = [];
+
+/* __stock used globally by PDV functions to check availability/visibility/qty */
+window.__stock = {};
+function rebuildStockFromAdmin() {
+  window.__stock = {};
+  adminEstoque.forEach(p => {
+    window.__stock[p.nome] = {
+      nome: p.nome,
+      preco: p.preco,
+      qty: Number(p.qty) || 0,
+      visible: !!p.visible
+    };
+  });
+}
+rebuildStockFromAdmin();
+
+/* expose an init hook for PDV to call after DOM ready */
+window.__adminInit = function() {
+  rebuildStockFromAdmin();
+  adminAtualizarEstoqueTabela();
+  atualizarCatalogVisuals();
+  adminAtualizarResumo();
+  adminAtualizarHistorico();
+};
+
+/* ---------- UI helpers ---------- */
+document.getElementById('admin-btn-abrir').addEventListener('click', () => {
+  document.getElementById('admin-senha-modal').style.display = 'block';
+});
+function adminEntrar() {
+  const val = document.getElementById('admin-senha').value;
+  if (val === ADMIN_SENHA) {
+    document.getElementById('admin-senha-modal').style.display = 'none';
+    document.getElementById('painel-admin-full').style.display = 'block';
+    abrirAba('estoque');
+    adminAtualizarTudo();
+    document.getElementById('admin-senha').value = '';
+  } else {
+    alert('Senha incorreta!');
+  }
+}
+function adminSair() {
+  document.getElementById('painel-admin-full').style.display = 'none';
+}
+
+/* ---------- abas ---------- */
+function abrirAba(aba) {
+  document.getElementById('aba-estoque').style.display = 'none';
+  document.getElementById('aba-resumo').style.display = 'none';
+  document.getElementById('aba-historico').style.display = 'none';
+  if (aba === 'estoque') document.getElementById('aba-estoque').style.display = 'block';
+  if (aba === 'resumo') document.getElementById('aba-resumo').style.display = 'block';
+  if (aba === 'historico') document.getElementById('aba-historico').style.display = 'block';
+}
+
+/* ---------- estoque admin functions ---------- */
+function adminAtualizarEstoqueTabela() {
+  const tbody = document.getElementById('admin-tabela-estoque');
+  tbody.innerHTML = '';
+  adminEstoque.forEach((p, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" ${p.visible ? 'checked' : ''} onchange="adminToggleVisivel(${idx}, this.checked)"></td>
+      <td><input value="${p.nome}" onchange="adminEditarCampo(${idx}, 'nome', this.value)" style="width:200px;"></td>
+      <td><input type="number" value="${p.preco}" onchange="adminEditarCampo(${idx}, 'preco', parseFloat(this.value))" style="width:100px;"></td>
+      <td><input type="number" value="${p.qty}" onchange="adminEditarCampo(${idx}, 'qty', parseInt(this.value))" style="width:80px;"></td>
+      <td>
+        <select onchange="adminEditarCampo(${idx}, 'status', this.value)" style="padding:6px;border-radius:4px;border:none;background:#111;color:#fff;">
+          <option value="OK" ${p.qty>0?'selected':''}>OK</option>
+          <option value="FALTA" ${p.qty<=0?'selected':''}>FALTA</option>
+        </select>
+      </td>
+      <td class="admin-row-actions">
+        <button class="small" onclick="adminSetQtd(${idx}, prompt('Quantidade nova:', ${p.qty}) )">Set Qtd</button>
+        <button class="small" style="background:#f33;color:#fff;" onclick="adminRemoverProduto(${idx})">Excluir</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  rebuildStockFromAdmin();
+  atualizarCatalogVisuals();
+}
+
+function adminEditarCampo(i, campo, valor) {
+  if (campo === 'preco' || campo === 'qty') {
+    if (valor === '' || valor === null || isNaN(valor)) return;
+  }
+  adminEstoque[i][campo] = valor;
+  // normalize
+  if (campo === 'qty') adminEstoque[i].qty = Number(valor) || 0;
+  rebuildStockFromAdmin();
+  atualizarCatalogVisuals();
+}
+
+function adminToggleVisivel(i, checked) {
+  adminEstoque[i].visible = !!checked;
+  rebuildStockFromAdmin();
+  atualizarCatalogVisuals();
+}
+
+function adminSetQtd(i, val) {
+  const n = parseInt(val);
+  if (!isNaN(n)) {
+    adminEstoque[i].qty = n;
+    adminAtualizarEstoqueTabela();
+  }
+}
+
+function adminAdicionarProduto() {
+  const nome = document.getElementById('admin-nome-novo').value.trim();
+  const preco = parseFloat(document.getElementById('admin-preco-novo').value);
+  const qtd = parseInt(document.getElementById('admin-qtd-novo').value) || 0;
+  if (!nome || isNaN(preco)) { alert('Informe nome e preço válidos.'); return; }
+  adminEstoque.push({ nome, preco, qty: qtd, visible: true });
+  document.getElementById('admin-nome-novo').value = '';
+  document.getElementById('admin-preco-novo').value = '';
+  document.getElementById('admin-qtd-novo').value = '';
+  adminAtualizarEstoqueTabela();
+}
+
+function adminRemoverProduto(i) {
+  if (!confirm('Remover produto do estoque?')) return;
+  adminEstoque.splice(i,1);
+  adminAtualizarEstoqueTabela();
+}
+
+/* ---------- resumo e histórico ---------- */
+function adminAtualizarResumo() {
+  const totalVendido = adminVendas.reduce((s,v) => s + parseFloat(v.total || 0), 0);
+  const num = adminVendas.length;
+  const ticket = num ? (totalVendido / num).toFixed(2) : '0.00';
+  document.getElementById('admin-total-vendido').textContent = totalVendido.toFixed(2);
+  document.getElementById('admin-num-vendas').textContent = num;
+  document.getElementById('admin-ticket-medio').textContent = ticket;
+}
+
+function adminAtualizarHistorico() {
+  const container = document.getElementById('admin-historico-lista');
+  container.innerHTML = '';
+  adminVendas.forEach((v, idx) => {
+    const div = document.createElement('div');
+    div.style.padding = '8px';
+    div.style.borderBottom = '1px solid #222';
+    div.innerHTML = `<strong>Venda ${idx+1}</strong> — R$${parseFloat(v.total).toFixed(2)} — ${v.data}<br>Itens: ${v.itens.map(it=> it.nome + ' x'+it.qtd).join(', ')}`;
+    container.appendChild(div);
+  });
+}
+
+function adminAtualizarTudo() {
+  adminAtualizarEstoqueTabela();
+  adminAtualizarResumo();
+  adminAtualizarHistorico();
+}
+
+/* ---------- integração com PDV: registrar venda / decrementar estoque ---------- */
+/* wrap original finalizarVenda (if exists) to register sale and decrement stock */
+(function integrateFinalize() {
+  // reference to PDV original finalizer:
+  const orig = typeof finalizarVendaOriginal === 'function' ? finalizarVendaOriginal : null;
+
+  window.finalizarVenda = function() {
+    // register sale to adminVendas (deep copy itens)
+    try {
+      const saleItems = JSON.parse(JSON.stringify(itens || []));
+      adminVendas.push({
+        total: total,
+        itens: saleItems,
+        data: new Date().toLocaleString()
+      });
+
+      // decrement stock quantities according to saleItems
+      saleItems.forEach(si => {
+        if (window.__stock && window.__stock[si.nome]) {
+          // find in adminEstoque and decrement
+          const idx = adminEstoque.findIndex(p => p.nome === si.nome);
+          if (idx !== -1) {
+            adminEstoque[idx].qty = Math.max(0, (Number(adminEstoque[idx].qty) || 0) - si.qtd);
+          }
+        }
+      });
+
+      // rebuild stock & update UI
+      rebuildStockFromAdmin();
+      adminAtualizarEstoqueTabela();
+      adminAtualizarResumo();
+      adminAtualizarHistorico();
+      atualizarCatalogVisuals();
+    } catch (e) {
+      console.error('Erro ao registrar venda no admin:', e);
+    }
+
+    // call original PDV finalizer to keep behavior
+    if (orig) {
+      try { orig(); } catch(e) { console.error('Erro ao chamar finalizador original:', e); }
+    } else {
+      // fallback behavior (shouldn't happen) - clear cart
+      itens = []; pagamentos = []; total = 0; valorPago = 0;
+      atualizarLista(); atualizarPagamentos(); voltarVendas();
+    }
+  };
+})();
+
+/* ---------- atualização visual do catálogo conforme adminEstoque ---------- */
+function atualizarCatalogVisuals() {
+  // iterate all .catalog .item and sync with window.__stock by name
+  const catalogRoot = document.getElementById('catalog-root');
+  if (!catalogRoot) return;
+  const items = catalogRoot.querySelectorAll('.item');
+  items.forEach(el => {
+    const nameEl = el.querySelector('.item-name');
+    if (!nameEl) return;
+    const name = nameEl.textContent.trim();
+    const stock = window.__stock[name];
+    // remove any existing badges
+    const existingBadge = el.querySelector('.badge-falta');
+    if (existingBadge) existingBadge.remove();
+    const existingQtd = el.querySelector('.badge-qtd');
+    if (existingQtd) existingQtd.remove();
+
+    if (!stock) {
+      // product not in admin stock -> leave as-is but mark unknown qty
+      el.classList.remove('disabled');
+      const badge = document.createElement('div');
+      badge.className = 'badge-qtd';
+      badge.textContent = '—';
+      el.appendChild(badge);
+      el.style.display = ''; // ensure visible
+      return;
+    }
+
+    // visibility
+    if (!stock.visible) {
+      el.style.display = 'none';
+      return;
+    } else {
+      el.style.display = '';
+    }
+
+    // quantity badge
+    const badgeQtd = document.createElement('div');
+    badgeQtd.className = 'badge-qtd';
+    badgeQtd.textContent = `Qtd: ${stock.qty}`;
+    el.appendChild(badgeQtd);
+
+    // falta badge & disable if qty === 0
+    if (stock.qty <= 0) {
+      const badge = document.createElement('div');
+      badge.className = 'badge-falta';
+      badge.textContent = 'EM FALTA';
+      el.appendChild(badge);
+      // disable click — add overlay class & remove inline onclick to be safe
+      el.classList.add('disabled');
+      // prevent original onclick from firing by removing pointer events (class .disabled handles it)
+    } else {
+      el.classList.remove('disabled');
+    }
+  });
+}
+
+/* If admin adds new products, we need to render them into the catalog as proper .item elements.
+   We'll provide a helper to ensure a product exists in catalog DOM. */
+function ensureProductInCatalog(prod) {
+  const catalogRoot = document.getElementById('catalog-root');
+  if (!catalogRoot) return;
+  // search existing by item-name exact match
+  const found = Array.from(catalogRoot.querySelectorAll('.item')).find(it => {
+    const n = it.querySelector('.item-name');
+    return n && n.textContent.trim() === prod.nome;
+  });
+  if (found) {
+    // if price changed, update price text
+    const priceEl = found.querySelector('.price');
+    if (priceEl) priceEl.textContent = `R$${Number(prod.preco).toFixed(0)}`;
+    return found;
+  }
+  const div = document.createElement('div');
+  div.className = 'item';
+  div.innerHTML = `<div class="item-name">${prod.nome}</div><div class="price">R$${Number(prod.preco).toFixed(0)}</div>`;
+  // attach click that respects stock checks (adicionarItem already checks __stock)
+  div.addEventListener('click', () => adicionarItem(prod.nome, prod.preco));
+  catalogRoot.appendChild(div);
+  return div;
+}
+
+/* make sure adminEstoque items exist in catalog */
+function syncAdminProductsToCatalog() {
+  adminEstoque.forEach(prod => {
+    ensureProductInCatalog(prod);
+  });
+  rebuildStockFromAdmin();
+  atualizarCatalogVisuals();
+}
+
+/* initialize admin UI after DOM loaded */
+document.addEventListener('DOMContentLoaded', () => {
+  // create/ensure catalog entries for admin products (in case admin added new ones)
+  syncAdminProductsToCatalog();
+
+  // Make original static onclicks safe: rebind click handlers to wrapper that checks stock
+  const catalogRoot = document.getElementById('catalog-root');
+  if (catalogRoot) {
+    catalogRoot.querySelectorAll('.item').forEach(itemEl => {
+      // remove existing inline onclick attributes to avoid double-binding (safe if present)
+      itemEl.removeAttribute('onclick');
+      const nameEl = itemEl.querySelector('.item-name');
+      const priceEl = itemEl.querySelector('.price');
+      const name = nameEl ? nameEl.textContent.trim() : null;
+      const priceMatch = priceEl ? priceEl.textContent.replace(/[^\d.,]/g,'').replace(',','.') : null;
+      const preco = priceMatch ? parseFloat(priceMatch) : 0;
+      itemEl.addEventListener('click', () => {
+        // check stock and visibility inside adicionarItem
+        adicionarItem(name, preco);
+      });
+    });
+  }
+
+  // call admin init hook
+  if (window.__adminInit) window.__adminInit();
+});
+</script>
+
+</body>
+</html>
