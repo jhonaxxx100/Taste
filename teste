@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hub — Thauam & Lucy (Público • App • Gerência)</title>
+<style>
+  :root{
+    --bg:#121212; --panel:#1e1e1e; --muted:#2a2a2a; --muted2:#333;
+    --text:#fff; --soft:#cfcfcf; --acc:#4caf50; --acc2:#03a9f4; --danger:#e53935; --warn:#ffb300;
+    --chip:#444; --ok:#66bb6a; --doing:#42a5f5; --todo:#bdbdbd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  a{color:#90caf9}
+  .hidden{display:none}
+  .card{background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:18px}
+  .btn{border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff;cursor:pointer}
+  .btn.secondary{background:var(--muted2)}
+  .btn.ghost{background:transparent;border:1px solid #444}
+  .btn.small{padding:6px 10px;border-radius:8px;font-size:12px}
+  .btn.warn{background:var(--warn)}
+  .btn.danger{background:var(--danger)}
+  input,select,textarea{width:100%;border:1px solid #3b3b3b;background:#151515;color:#fff;border-radius:10px;padding:10px}
+  label{font-size:12px;color:#bbb;margin-bottom:6px;display:block}
+  h1,h2,h3{margin:0 0 10px}
+  .grid{display:grid;gap:16px}
+  .row{display:flex;gap:10px;align-items:center}
+  .between{display:flex;justify-content:space-between;align-items:center}
+  .muted{color:#bdbdbd}
+  .tiny{font-size:11px;color:#9e9e9e}
+  .chip{display:inline-block;background:var(--chip);padding:4px 8px;border-radius:999px;font-size:12px;margin-right:6px}
+  .menu-btn{width:100%;text-align:left;background:#222;border:1px solid #333;margin:6px 0}
+  .menu-btn.active{background:var(--acc)}
+  .table{width:100%;border-collapse:collapse}
+  .table th,.table td{border-bottom:1px solid #2b2b2b;padding:8px;text-align:left}
+  .hr{height:1px;background:#2b2b2b;margin:8px 0}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#444;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .pill{padding:4px 8px;border-radius:999px;font-size:12px}
+  .pill.online{background:rgba(102,187,106,.15);color:#66bb6a;border:1px solid #2e7d32}
+  .pill.off{background:rgba(229,57,53,.15);color:#ef5350;border:1px solid #b71c1c}
+  /* Public page */
+  .public-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .public-col2{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+  .suggest{background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:10px}
+  .suggest .meta{font-size:12px;color:#aaa}
+  .comment{font-size:12px;color:#cfcfcf;background:#191919;border:1px solid #2f2f2f;border-radius:8px;padding:8px;margin-top:6px}
+  /* App layout */
+  .topbar{position:sticky;top:0;z-index:5;padding:12px 16px;background:linear-gradient(#151515,#121212)}
+  .cols{display:grid;grid-template-columns:260px 1fr;gap:16px}
+  .sidebar{width:250px;background:#161616;padding:16px;position:sticky;top:0;height:100vh;overflow:auto}
+  .area{display:none}
+  .area.active{display:block}
+  .stat{background:var(--muted);border-radius:12px;padding:12px}
+  .bar{height:120px;background:#1b1b1b;border-radius:10px;padding:10px;display:flex;align-items:flex-end;gap:8px}
+  .bar div{width:24px;background:#3d3d3d;border-radius:6px}
+  /* Kanban/Chat/Calendar reused from previous */
+  .kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .col{background:var(--muted);border-radius:12px;padding:10px;min-height:220px}
+  .task{background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:8px}
+  .chat-wrap{display:grid;grid-template-columns:260px 1fr;gap:10px}
+  .cat{background:var(--muted);border-radius:12px;padding:10px}
+  .channel{padding:8px;border-radius:8px;cursor:pointer}
+  .channel.active{background:#1b1b1b;border:1px solid #333}
+  .msgs{background:var(--muted);border-radius:12px;padding:10px;height:420px;overflow:auto}
+  .msg{margin:8px 0;padding:8px;background:#1b1b1b;border:1px solid #2f2f2f;border-radius:10px}
+  .calendar{background:var(--muted);border-radius:12px;padding:10px}
+  .cal-head{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:#bbb;font-size:12px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+  .day{background:#1b1b1b;border:1px solid #2e2e2e;border-radius:8px;min-height:80px;padding:6px;font-size:12px;position:relative;cursor:pointer}
+  .day .n{position:absolute;top:6px;right:8px;color:#888}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:3px}
+  .dot.evt{background:var(--acc2)} .dot.due{background:var(--warn)}
+</style>
+</head>
+<body>
+
+<!-- =========== PUBLIC VIEW (sem login) =========== -->
+<div id="publicView" class="hidden" style="max-width:1100px;margin:16px auto;padding:0 12px">
+  <div class="between">
+    <h2>Área Pública — Hub</h2>
+    <div class="row">
+      <button class="btn secondary small" onclick="goLogin()">Ir para Login</button>
+    </div>
+  </div>
+  <div class="public-nav">
+    <button class="btn small" onclick="showPublic('mural')">Mural de Sugestões</button>
+    <button class="btn small" onclick="showPublic('calendar')">Calendário Público</button>
+    <button class="btn small" onclick="showPublic('online')">Quem está online</button>
+    <button class="btn ghost small" onclick="showPublic('sobre')">Sobre</button>
+  </div>
+
+  <!-- Mural -->
+  <div id="pub-mural" class="card">
+    <div class="between">
+      <h3>Mural de Sugestões</h3>
+      <button class="btn small" onclick="novaSugestaoPublica()">+ Nova Sugestão</button>
+    </div>
+    <div id="listaSugestoes"></div>
+  </div>
+
+  <!-- Calendário Público -->
+  <div id="pub-calendar" class="card hidden">
+    <div class="between">
+      <h3>Calendário Público</h3>
+      <div class="row">
+        <button class="btn small secondary" onclick="prevMonthPub()">◀</button>
+        <div id="calTitlePub" class="chip"></div>
+        <button class="btn small secondary" onclick="nextMonthPub()">▶</button>
+      </div>
+    </div>
+    <div class="calendar">
+      <div class="cal-head">
+        <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+      </div>
+      <div id="calGridPub" class="cal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Online -->
+  <div id="pub-online" class="card hidden">
+    <h3>Quem está online agora</h3>
+    <div id="listaOnline"></div>
+    <div class="tiny hr"></div>
+    <div class="tiny">* Em produção real, a presença se baseia em servidor (ex: Firebase). Aqui é estimada pelo ponto ativo no banco local.</div>
+  </div>
+
+  <!-- Sobre -->
+  <div id="pub-sobre" class="card hidden">
+    <h3>Sobre a Área Pública</h3>
+    <p class="muted">Aqui qualquer visitante pode ver sugestões aprovadas, eventos públicos e quem está online. Para colaborar com projetos e tarefas, faça login.</p>
+  </div>
+</div>
+
+<!-- =========== LOGIN =========== -->
+<div id="loginView">
+  <div style="max-width:460px;margin:8vh auto" class="card">
+    <h2 style="text-align:center;margin-bottom:12px">Hub Thauam & Lucy</h2>
+    <p class="muted" style="text-align:center;margin-bottom:18px">Público • Ponto • Chat • Tarefas • Projetos • Relatórios</p>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <label>Usuário</label>
+        <select id="loginUser"></select>
+      </div>
+      <div>
+        <label>Senha</label>
+        <input id="loginPass" type="password" placeholder="•••••••" onkeydown="if(event.key==='Enter'){doLogin()}">
+      </div>
+    </div>
+    <div class="between" style="margin-top:14px">
+      <div class="row">
+        <button class="btn" onclick="doLogin()">Entrar</button>
+        <button class="btn secondary" onclick="openAdmin()">Gerência</button>
+      </div>
+      <button class="btn ghost" onclick="goPublic()">Ver Área Pública</button>
+    </div>
+    <div class="hr"></div>
+    <div class="row">
+      <button class="btn ghost small" onclick="seedAll()">Carregar exemplos</button>
+      <button class="btn secondary small" onclick="resetAll()">Zerar tudo</button>
+    </div>
+    <div class="tiny" style="margin-top:6px">Login padrão: Thauam / 102030 ou Lucy / 102030 • Admin: 445566</div>
+  </div>
+</div>
+
+<!-- =========== ADMIN (GERÊNCIA) =========== -->
+<div id="adminView" class="hidden">
+  <div style="max-width:1000px;margin:4vh auto;padding:0 12px">
+    <div class="between">
+      <h2>Gerência (Admin)</h2>
+      <div class="row">
+        <button class="btn secondary" onclick="backToLogin()">Voltar</button>
+      </div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <div class="between"><h3>Usuários</h3><button class="btn small" onclick="novoUsuario()">+ Usuário</button></div>
+        <table class="table" id="tblUsers"><thead><tr><th>Usuário</th><th>Papel</th><th>Ações</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Configurações</h3>
+        <label>Senha do Admin</label>
+        <div class="row">
+          <input id="adminPassInput" type="password" placeholder="Nova senha (opcional)">
+          <button class="btn small" onclick="setAdminPass()">Salvar</button>
+        </div>
+        <div class="hr"></div>
+        <details>
+          <summary class="muted">Backup (JSON) — oculto</summary>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small" onclick="exportar()">Exportar JSON</button>
+            <label class="tiny">Importar JSON</label>
+            <input type="file" accept=".json" onchange="importar(this)">
+          </div>
+          <div class="tiny">Nota: em produção, isso é feito no servidor. Aqui é local e apenas administradores veem.</div>
+        </details>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Calendário Público</h3>
+      <p class="tiny muted">Marque eventos como “Público” para aparecerem na Área Pública.</p>
+      <div class="row" style="flex-wrap:wrap">
+        <input id="evDate" type="date" style="max-width:180px">
+        <input id="evTitle" placeholder="Título do evento">
+        <select id="evProject"></select>
+        <label class="row tiny" style="gap:6px"><input id="evPublic" type="checkbox"> Tornar público</label>
+        <button class="btn small" onclick="addEventoAdmin()">+ Adicionar</button>
+      </div>
+      <div class="hr"></div>
+      <table class="table" id="tblEventos"><thead><tr><th>Data</th><th>Título</th><th>Projeto</th><th>Público</th><th>Ações</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- =========== APP (logado) =========== -->
+<div id="appView" class="hidden">
+  <div class="topbar between">
+    <div class="row">
+      <div class="avatar" id="avatar">?</div>
+      <div>
+        <div id="hello" style="font-weight:700"></div>
+        <div class="tiny" id="subhello"></div>
+      </div>
+    </div>
+    <div class="row">
+      <span id="statusPill" class="pill off">Offline</span>
+      <button class="btn secondary" onclick="togglePonto()"><span id="pontoBtnTxt">Entrar no Ponto</span></button>
+      <button class="btn ghost" onclick="showArea('dashboard')">Dashboard</button>
+      <button class="btn danger" onclick="logout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="sidebar">
+      <h3>Navegação</h3>
+      <button class="btn menu-btn active" data-area="dashboard" onclick="showArea('dashboard',this)">Dashboard</button>
+      <button class="btn menu-btn" data-area="ponto" onclick="showArea('ponto',this)">Ponto & Calendário</button>
+      <button class="btn menu-btn" data-area="chat" onclick="showArea('chat',this)">Chat (Categorias/Canais)</button>
+      <button class="btn menu-btn" data-area="tarefas" onclick="showArea('tarefas',this)">Tarefas (Log)</button>
+      <button class="btn menu-btn" data-area="projetos" onclick="showArea('projetos',this)">Projetos</button>
+      <button class="btn menu-btn" data-area="relatorios" onclick="showArea('relatorios',this)">Relatórios</button>
+      <div class="hr"></div>
+      <button class="btn ghost small" onclick="goPublic()">Ver Área Pública</button>
+    </div>
+
+    <div style="flex:1;padding:16px">
+      <!-- áreas da app: iguais às da versão anterior, resumidas para foco nas novidades -->
+      <div id="area-dashboard" class="area active">
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat"><div class="muted tiny">Horas hoje</div><div id="statHorasHoje" style="font-size:26px;font-weight:800">0h</div><div class="tiny" id="statHorasLive"></div></div>
+          <div class="stat"><div class="muted tiny">Tarefas (Hoje)</div><div id="statTasksHoje" style="font-size:26px;font-weight:800">0</div><div class="tiny" id="statTasksBreak"></div></div>
+          <div class="stat"><div class="muted tiny">Foco Atual</div><div id="statFoco" style="font-size:16px;font-weight:700">—</div><div class="tiny" id="statFocoLink"></div></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1.3fr .7fr;margin-top:16px">
+          <div class="card"><div class="between"><h3>Retomar de onde parou</h3><button class="btn small secondary" onclick="abrirUltimos()">Abrir último chat/projeto</button></div><div id="ultimos"></div></div>
+          <div class="card"><h3>Atividade recente</h3><div id="feed"></div></div>
+        </div>
+      </div>
+
+      <div id="area-ponto" class="area">
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="card">
+            <div class="between"><h3>Ponto</h3><div class="row"><span id="statusPill2" class="pill off">Offline</span><button class="btn" onclick="togglePonto()"><span id="pontoBtnTxt2">Entrar no Ponto</span></button></div></div>
+            <div id="pontoInfo" class="muted" style="margin-top:8px"></div><div class="hr"></div>
+            <table class="table" id="tblPontos"><thead><tr><th>Data</th><th>Entrada</th><th>Saída</th><th>Duração</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="card">
+            <h3>Resumo</h3>
+            <div class="grid" style="grid-template-columns:1fr 1fr"><div><div class="tiny muted">Hoje</div><div id="resHoje" style="font-weight:700"></div></div><div><div class="tiny muted">Semana</div><div id="resSemana" style="font-weight:700"></div></div><div><div class="tiny muted">Mês</div><div id="resMes" style="font-weight:700"></div></div></div>
+            <div class="hr"></div>
+            <div class="bar" id="barHoras"></div>
+            <div class="row tiny" style="justify-content:space-around;margin-top:6px"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="between"><h3>Calendário</h3>
+            <div class="row">
+              <button class="btn small secondary" onclick="prevMonth()">◀</button>
+              <div id="calTitle" class="chip"></div>
+              <button class="btn small secondary" onclick="nextMonth()">▶</button>
+              <button class="btn small" onclick="addEvento()">+ Evento</button>
+            </div>
+          </div>
+          <div class="calendar">
+            <div class="cal-head">
+              <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="area-chat" class="area">
+        <div class="chat-wrap">
+          <div class="cat">
+            <div class="between"><h3>Categorias</h3><button class="btn small" onclick="novaCategoria()">+ Categoria</button></div>
+            <div id="listaCats"></div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="between">
+                <div class="row"><h3 id="titCanal">Chat</h3><span id="chipProjeto" class="chip hidden"></span></div>
+                <div class="row"><select id="selProjetoMsg"></select></div>
+              </div>
+              <div class="msgs" id="msgs"></div>
+              <div class="row" style="margin-top:8px"><input id="msgTxt" placeholder="Escreva uma mensagem..." onkeydown="if(event.key==='Enter'){enviarMsg()}"><button class="btn" onclick="enviarMsg()">Enviar</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="area-tarefas" class="area">
+        <div class="between"><h3>Tarefas (Log)</h3><div class="row"><select id="filtroProjeto"></select><select id="filtroUser"></select><button class="btn small" onclick="novaTarefa()">+ Tarefa</button></div></div>
+        <div class="kanban" style="margin-top:10px">
+          <div class="col"><div class="between"><b>A fazer</b><span class="tiny" id="c1"></span></div><div id="colTodo"></div></div>
+          <div class="col"><div class="between"><b>Fazendo</b><span class="tiny" id="c2"></span></div><div id="colDoing"></div></div>
+          <div class="col"><div class="between"><b>Feito</b><span class="tiny" id="c3"></span></div><div id="colDone"></div></div>
+        </div>
+        <div class="card" style="margin-top:12px"><h3>Histórico de alterações</h3><div id="logTarefas" class="tiny"></div></div>
+      </div>
+
+      <div id="area-projetos" class="area">
+        <div class="between"><h3>Projetos</h3><button class="btn small" onclick="novoProjeto()">+ Projeto</button></div>
+        <div class="grid" id="listaProjetos" style="grid-template-columns:repeat(3,1fr);margin-top:10px"></div>
+      </div>
+
+      <div id="area-relatorios" class="area">
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="card">
+            <h3>Relatório — <span id="relUser"></span></h3>
+            <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+              <div class="stat"><div class="muted tiny">Horas Hoje</div><div id="rHorasHoje" style="font-size:22px;font-weight:800"></div></div>
+              <div class="stat"><div class="muted tiny">Semana</div><div id="rHorasSemana" style="font-size:22px;font-weight:800"></div></div>
+              <div class="stat"><div class="muted tiny">Mês</div><div id="rHorasMes" style="font-size:22px;font-weight:800"></div></div>
+            </div>
+            <div class="hr"></div>
+            <h4>Tarefas por status</h4><div class="grid" id="rTasksStats" style="grid-template-columns:repeat(3,1fr)"></div>
+            <div class="hr"></div>
+            <h4>Foco por projeto (últimos 7 dias)</h4>
+            <table class="table" id="rFocoProj"><thead><tr><th>Projeto</th><th>Msgs</th><th>Tarefas</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="card"><h3>Atividade</h3><div id="rAtividade"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== DB & CORE ===================== */
+var LS_KEY='hubDB_v2_public_admin';
+var db=null, currentUser=null, heartbeatTimer=null;
+function defaultDB(){
+  return {
+    config:{ adminPass:'445566' },
+    users:{
+      'Thauam':{ pass:'102030', role:'admin', prefs:{}, last:{} },
+      'Lucy':{ pass:'102030', role:'user', prefs:{}, last:{} }
+    },
+    sessions:{},        // { user: { list:[{start,end}], active:{start}, lastSeen:number } }
+    presence:{},        // { user: lastHeartbeatTs }
+    projects:[],        // {id,titulo,desc,status,deadline,tags:[],owner}
+    calendar:[],        // {id,dateISO,title,projectId?,type:'evento'|'entrega'|'reuniao', public:true|false}
+    chat:{
+      categories:[{id:gid(),nome:'Sistema Comercial',channels:[{id:gid(),nome:'Geral',projectId:null}]}],
+      messages:{}       // canalId: [{user,txt,ts,projectId?}]
+    },
+    tasks:[],           // {id,titulo,desc,projectId,assignee,status,ts,history:[]}
+    activity:[],        // {ts,txt,user}
+    public:{            // área pública
+      suggestions:[]    // {id,title,text,author,votes,ts,comments:[{author,text,ts}]}
+    }
+  };
+}
+function load(){
+  var raw=localStorage.getItem(LS_KEY);
+  if(!raw){ db=defaultDB(); seedBase(); save(); }
+  else{ try{ db=JSON.parse(raw); migrate(); }catch(e){ db=defaultDB(); seedBase(); save(); } }
+  // preencher lista de usuários no login
+  var sel=document.getElementById('loginUser'); if(sel){ sel.innerHTML=''; for(var u in db.users){ var o=document.createElement('option'); o.value=u; o.text=u; sel.appendChild(o); } }
+}
+function migrate(){ // migrações simples se faltar campos
+  db.config=db.config||{adminPass:'445566'};
+  db.public=db.public||{suggestions:[]};
+  db.presence=db.presence||{};
+  if(!db.chat) db.chat={categories:[{id:gid(),nome:'Geral',channels:[{id:gid(),nome:'geral',projectId:null}]}],messages:{}};
+  save();
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+function resetAll(){ localStorage.removeItem(LS_KEY); location.reload(); }
+function gid(){ return 'id'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4); }
+function logActivity(txt,user){ db.activity.unshift({ts:Date.now(),txt:txt,user:user||'Sistema'}); save(); }
+
+/* Seeds */
+function seedBase(){
+  // projetos de exemplo
+  var p1={id:gid(),titulo:'Hub Interno',desc:'Organizar ponto/chat/tarefas',status:'Em andamento',deadline:isoShift(5),tags:['prioritário'],owner:'Thauam'};
+  var p2={id:gid(),titulo:'Branding Cliente X',desc:'Logo e guia visual',status:'Em andamento',deadline:isoShift(10),tags:['design'],owner:'Lucy'};
+  db.projects.push(p1,p2);
+  db.calendar.push({id:gid(),dateISO:isoShift(3),title:'Reunião Cliente X',projectId:p2.id,type:'reuniao',public:true});
+  db.calendar.push({id:gid(),dateISO:isoShift(5),title:'Entrega sprint 1',projectId:p1.id,type:'entrega',public:false});
+  // chat mensagens
+  var canal = db.chat.categories[0].channels[0];
+  db.chat.messages[canal.id]=[
+    {user:'Thauam',txt:'Iniciando o hub hoje',ts:Date.now()-3600e3,projectId:p1.id},
+    {user:'Lucy',txt:'Vou tocar o branding',ts:Date.now()-1800e3,projectId:p2.id}
+  ];
+  // tarefas
+  addTask({titulo:'Montar calendário',desc:'Criar grade do mês',projectId:p1.id,assignee:'Thauam',status:'doing'});
+  addTask({titulo:'Briefing visual',desc:'Paleta + tipografia',projectId:p2.id,assignee:'Lucy',status:'todo'});
+  // primeira sugestão pública
+  db.public.suggestions.push({
+    id:gid(), title:'Centralizar comunicação no projeto Oryn',
+    text:'Organizar canais por módulo (PDV, Assistência, Branding) e vincular tarefas e reuniões.',
+    author:'Sistema', votes:3, ts:Date.now()-7200e3, comments:[{author:'Lucy',text:'Apoio total!',ts:Date.now()-7100e3}]
+  });
+  logActivity('Base de exemplo criada','Sistema');
+}
+function seedAll(){ resetAll(); }
+
+/* Utils */
+function two(n){ return (n<10?'0':'')+n; }
+function fmtDate(d){ return two(d.getDate())+'/'+two(d.getMonth()+1)+'/'+d.getFullYear(); }
+function fmtTime(d){ return two(d.getHours())+':'+two(d.getMinutes()); }
+function hrs(ms){ var h=Math.floor(ms/3600000), m=Math.round((ms%3600000)/60000); return h+'h '+two(m)+'m'; }
+function parseISO(s){ return new Date(s); }
+function isoShift(days){ var d=new Date(); d.setDate(d.getDate()+days); d.setHours(12,0,0,0); return d.toISOString(); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,(m)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ===================== LOGIN ===================== */
+function doLogin(){
+  load();
+  var u=document.getElementById('loginUser').value;
+  var p=document.getElementById('loginPass').value;
+  if(!db.users[u]) return alert('Usuário não encontrado');
+  if(db.users[u].pass!==p) return alert('Senha incorreta');
+  currentUser=u;
+  openApp();
+}
+function logout(){
+  stopHeartbeat();
+  // finalizar ponto ativo automaticamente ao sair? não: mantemos estado; mas atualiza lastSeen
+  var s=userSess(); if(s){ s.lastSeen=Date.now(); }
+  save();
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+}
+function goPublic(){ document.getElementById('loginView').classList.add('hidden'); document.getElementById('publicView').classList.remove('hidden'); renderPublic(); }
+function goLogin(){ document.getElementById('publicView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); }
+function openAdmin(){
+  var pass=prompt('Senha do Admin:',''); if(pass===null) return;
+  load(); if(pass!==db.config.adminPass) return alert('Senha de admin incorreta');
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('adminView').classList.remove('hidden');
+  renderAdmin();
+}
+function backToLogin(){ document.getElementById('adminView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); }
+
+/* ===================== ADMIN (GERÊNCIA) ===================== */
+function renderAdmin(){
+  // tabela de usuários
+  var tb=document.querySelector('#tblUsers tbody'); tb.innerHTML='';
+  for(var u in db.users){
+    (function(user){
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td>'+escapeHtml(user)+'</td><td>'+escapeHtml(db.users[user].role||'user')+'</td>'+
+        '<td><button class="btn small secondary" onclick="editUsuario(\''+user+'\')">Editar</button> '+
+        (user==='Thauam'?'': '<button class="btn small ghost" onclick="delUsuario(\''+user+'\')">Excluir</button>')+'</td>';
+      tb.appendChild(tr);
+    })(u);
+  }
+  // preencher projetos no seletor de eventos
+  var sel=document.getElementById('evProject'); sel.innerHTML='<option value="">(sem projeto)</option>';
+  for(var i=0;i<db.projects.length;i++){ var o=document.createElement('option'); o.value=db.projects[i].id; o.text=db.projects[i].titulo; sel.appendChild(o); }
+  renderEventosAdmin();
+}
+function novoUsuario(){
+  var u=prompt('Nome de usuário:','NovoUser'); if(!u) return;
+  if(db.users[u]) return alert('Usuário já existe');
+  var p=prompt('Senha:','123456')||'123456';
+  var r=prompt('Papel (admin/user):','user')||'user';
+  db.users[u]={pass:p,role:(r==='admin'?'admin':'user'),prefs:{},last:{}};
+  save(); renderAdmin();
+}
+function editUsuario(u){
+  var p=prompt('Nova senha (vazio = manter):',''); if(p) db.users[u].pass=p;
+  var r=prompt('Papel (admin/user):',db.users[u].role||'user')||db.users[u].role;
+  db.users[u].role=(r==='admin'?'admin':'user');
+  save(); renderAdmin();
+}
+function delUsuario(u){
+  if(!confirm('Excluir usuário '+u+'?')) return;
+  delete db.users[u]; delete db.sessions[u]; delete db.presence[u];
+  save(); renderAdmin();
+}
+function setAdminPass(){
+  var v=document.getElementById('adminPassInput').value.trim(); if(!v) return alert('Digite uma senha');
+  db.config.adminPass=v; save(); alert('Senha de admin atualizada.');
+}
+function addEventoAdmin(){
+  var d=document.getElementById('evDate').value; if(!d) return alert('Data obrigatória');
+  var t=document.getElementById('evTitle').value.trim(); if(!t) return alert('Título obrigatório');
+  var pid=document.getElementById('evProject').value||null;
+  var pub=document.getElementById('evPublic').checked;
+  db.calendar.push({id:gid(),dateISO:d+'T12:00:00.000Z',title:t,projectId:pid||null,type:'evento',public:!!pub});
+  save(); renderEventosAdmin(); alert('Evento adicionado.');
+}
+function renderEventosAdmin(){
+  var tb=document.querySelector('#tblEventos tbody'); tb.innerHTML='';
+  for(var i=0;i<db.calendar.length;i++){
+    (function(e){
+      var pName = e.projectId? (getProj(e.projectId)? getProj(e.projectId).titulo : '(removido)') : '—';
+      var tr=document.createElement('tr');
+      var d=new Date(e.dateISO);
+      tr.innerHTML='<td>'+fmtDate(d)+'</td><td>'+escapeHtml(e.title)+'</td><td>'+escapeHtml(pName)+'</td><td>'+(e.public?'Sim':'Não')+'</td>'+
+        '<td><button class="btn small secondary" onclick="togglePub(\''+e.id+'\')">Pub/Priv</button> '+
+        '<button class="btn small ghost" onclick="delEvento(\''+e.id+'\')">Excluir</button></td>';
+      tb.appendChild(tr);
+    })(db.calendar[i]);
+  }
+}
+function togglePub(id){
+  for(var i=0;i<db.calendar.length;i++){ if(db.calendar[i].id===id){ db.calendar[i].public=!db.calendar[i].public; break; } }
+  save(); renderEventosAdmin();
+}
+function delEvento(id){
+  if(!confirm('Excluir evento?')) return;
+  for(var i=0;i<db.calendar.length;i++){ if(db.calendar[i].id===id){ db.calendar.splice(i,1); break; } }
+  save(); renderEventosAdmin();
+}
+
+/* ===================== PUBLIC AREA ===================== */
+function showPublic(tab){
+  var ids=['mural','calendar','online','sobre'];
+  ids.forEach(i=>document.getElementById('pub-'+i).classList.add('hidden'));
+  document.getElementById('pub-'+tab).classList.remove('hidden');
+  if(tab==='calendar') renderCalendarPublic();
+  if(tab==='online') renderOnlinePublic();
+  if(tab==='mural') renderSugestoes();
+}
+function renderPublic(){ showPublic('mural'); renderSugestoes(); }
+function renderSugestoes(){
+  var box=document.getElementById('listaSugestoes'); box.innerHTML='';
+  // ordenar por votos desc, depois recentes
+  var arr=db.public.suggestions.slice().sort((a,b)=> (b.votes-a.votes) || (b.ts-a.ts));
+  if(!arr.length){ box.innerHTML='<div class="tiny muted">Ainda não há sugestões. Seja o primeiro a sugerir!</div>'; return; }
+  arr.forEach(s=>{
+    var d=new Date(s.ts);
+    var div=document.createElement('div'); div.className='suggest';
+    div.innerHTML='<div class="between"><b>'+escapeHtml(s.title)+'</b><span class="chip">'+s.votes+' votos</span></div>'+
+      '<div class="meta">por '+escapeHtml(s.author||'Anônimo')+' — '+fmtDate(d)+' '+fmtTime(d)+'</div>'+
+      '<div style="margin-top:6px">'+escapeHtml(s.text)+'</div>'+
+      '<div class="row" style="margin-top:6px"><button class="btn small" onclick="upvote(\''+s.id+'\')">Votar</button><button class="btn small secondary" onclick="comentar(\''+s.id+'\')">Comentar</button></div>';
+    // comentários
+    (s.comments||[]).forEach(c=>{
+      var dc=new Date(c.ts);
+      var cm=document.createElement('div'); cm.className='comment';
+      cm.innerHTML='<b>'+escapeHtml(c.author||'Anônimo')+'</b> — '+fmtDate(dc)+' '+fmtTime(dc)+'<br>'+escapeHtml(c.text||'');
+      div.appendChild(cm);
+    });
+    box.appendChild(div);
+  });
+}
+function novaSugestaoPublica(){
+  var author=prompt('Seu nome (opcional):','');
+  var title=prompt('Título da sugestão:','');
+  if(!title) return;
+  var text=prompt('Descrição/Detalhes:','')||'';
+  db.public.suggestions.push({id:gid(),title:title.trim(),text:text.trim(),author:(author||'Anônimo'),votes:0,ts:Date.now(),comments:[]});
+  save(); renderSugestoes();
+}
+function upvote(id){
+  var s=db.public.suggestions.find(x=>x.id===id); if(!s) return;
+  s.votes=(s.votes||0)+1; save(); renderSugestoes();
+}
+function comentar(id){
+  var author=prompt('Seu nome (opcional):','');
+  var text=prompt('Comentário:',''); if(!text) return;
+  var s=db.public.suggestions.find(x=>x.id===id); if(!s) return;
+  s.comments=s.comments||[]; s.comments.push({author:(author||'Anônimo'),text:text.trim(),ts:Date.now()});
+  save(); renderSugestoes();
+}
+
+/* Calendário Público */
+var calRefPub=new Date();
+function renderCalendarPublic(){
+  document.getElementById('calTitlePub').innerHTML=mesNome(calRefPub.getMonth())+' '+calRefPub.getFullYear();
+  var grid=document.getElementById('calGridPub'); grid.innerHTML='';
+  var y=calRefPub.getFullYear(), m=calRefPub.getMonth();
+  var first=new Date(y,m,1), start=first.getDay(), days=new Date(y,m+1,0).getDate();
+  var cells=start+days, total=Math.ceil(cells/7)*7;
+  for(var i=0;i<total;i++){
+    var cell=document.createElement('div'); cell.className='day';
+    var dayNum=i-start+1, inMonth=dayNum>=1&&dayNum<=days;
+    if(inMonth){
+      var d=new Date(y,m,dayNum); var iso=d.toISOString().slice(0,10);
+      cell.innerHTML='<div class="n">'+dayNum+'</div>';
+      var evts=db.calendar.filter(e=> e.public && e.dateISO.slice(0,10)===iso);
+      if(evts.length){
+        var dots=document.createElement('div');
+        var dot=document.createElement('span'); dot.className='dot evt'; dots.appendChild(dot);
+        cell.appendChild(dots);
+        cell.title=evts.map(e=>e.title).join(', ');
+      }
+    } else { cell.style.opacity=.25; }
+    grid.appendChild(cell);
+  }
+}
+function prevMonthPub(){ calRefPub.setMonth(calRefPub.getMonth()-1); renderCalendarPublic(); }
+function nextMonthPub(){ calRefPub.setMonth(calRefPub.getMonth()+1); renderCalendarPublic(); }
+function mesNome(m){ return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][m]; }
+
+/* Online Público */
+function renderOnlinePublic(){
+  var box=document.getElementById('listaOnline'); box.innerHTML='';
+  var list=[];
+  for(var u in db.users){
+    var s=db.sessions[u];
+    var online = !!(s && s.active);
+    var lastSeen = s? (s.active? Date.now() : (s.lastSeen||0)) : 0;
+    list.push({user:u,online:online,lastSeen:lastSeen});
+  }
+  // Ordena: online primeiro
+  list.sort((a,b)=> (b.online-a.online) || (b.lastSeen-a.lastSeen));
+  list.forEach(it=>{
+    var row=document.createElement('div'); row.className='row'; row.style.justifyContent='space-between';
+    var seen = it.lastSeen? (new Date(it.lastSeen)) : null;
+    row.innerHTML='<div><span class="chip">'+escapeHtml(it.user)+'</span></div>'+
+      '<div>'+(it.online?'<span class="pill online">Online</span>':'<span class="pill off">Offline</span>')+'</div>'+
+      '<div class="tiny">'+(seen? ('visto '+fmtDate(seen)+' '+fmtTime(seen)) : '')+'</div>';
+    box.appendChild(row);
+  });
+}
+
+/* ===================== APP (LOGADO) ===================== */
+function openApp(){
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  initUI();
+  startHeartbeat();
+}
+function initUI(){
+  // topo
+  document.getElementById('avatar').innerHTML=currentUser?currentUser.charAt(0).toUpperCase():'?';
+  document.getElementById('hello').innerHTML='Olá, '+currentUser;
+  document.getElementById('relUser').innerHTML=currentUser;
+  refreshStatus();
+  renderDashboard(); renderPonto(); initCalendar(); renderCalendar(); renderChatSide(); renderChatMain();
+  renderProjetos(); renderTarefas(); renderRelatorios(); fillProjetoSelects();
+}
+function showArea(area,btn){
+  ['dashboard','ponto','chat','tarefas','projetos','relatorios'].forEach(a=>{
+    var el=document.getElementById('area-'+a);
+    if(a===area) el.classList.add('active'); else el.classList.remove('active');
+  });
+  document.querySelectorAll('.menu-btn').forEach(m=>m.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+/* Ponto */
+function userSess(){ db.sessions[currentUser]=db.sessions[currentUser]||{list:[],active:null,lastSeen:Date.now()}; return db.sessions[currentUser]; }
+function togglePonto(){
+  var s=userSess();
+  if(s.active){
+    s.active.end=Date.now(); s.list.push({start:s.active.start,end:s.active.end}); s.active=null;
+    db.users[currentUser].last.lastPontoEnd=Date.now(); logActivity('Saiu do ponto',currentUser);
+  }else{
+    s.active={start:Date.now()}; db.users[currentUser].last.lastPontoStart=s.active.start; logActivity('Entrou no ponto',currentUser);
+  }
+  s.lastSeen=Date.now(); save(); refreshStatus(); renderPonto(); renderDashboard(); renderRelatorios();
+}
+function refreshStatus(){
+  var s=userSess(), on=!!s.active;
+  var pill=document.getElementById('statusPill'), pill2=document.getElementById('statusPill2');
+  var bt=document.getElementById('pontoBtnTxt'), bt2=document.getElementById('pontoBtnTxt2');
+  if(pill){ if(on){ pill.className='pill online'; pill.innerHTML='Online'; } else { pill.className='pill off'; pill.innerHTML='Offline'; } }
+  if(pill2){ if(on){ pill2.className='pill online'; pill2.innerHTML='Online'; } else { pill2.className='pill off'; pill2.innerHTML='Offline'; } }
+  if(bt) bt.innerHTML= on?'Sair do Ponto':'Entrar no Ponto';
+  if(bt2) bt2.innerHTML= on?'Sair do Ponto':'Entrar no Ponto';
+  document.getElementById('subhello').innerHTML='Status: '+(on?'trabalhando':'offline');
+}
+function renderPonto(){
+  var tbody=document.querySelector('#tblPontos tbody'); if(tbody){ tbody.innerHTML=''; }
+  var s=userSess();
+  var list=s.list.slice().reverse();
+  list.forEach(it=>{
+    var dS=new Date(it.start), dE=new Date(it.end);
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+fmtDate(dS)+'</td><td>'+fmtTime(dS)+'</td><td>'+fmtTime(dE)+'</td><td>'+hrs(it.end-it.start)+'</td>';
+    tbody.appendChild(tr);
+  });
+  document.getElementById('resHoje').innerHTML=hrs(sumDayHours(0));
+  document.getElementById('resSemana').innerHTML=hrs(sumWeekHours());
+  document.getElementById('resMes').innerHTML=hrs(sumMonthHours());
+  drawWeekBar();
+  document.getElementById('pontoInfo').innerHTML = s.active? ('Você está online desde '+fmtTime(new Date(s.active.start))) : 'Você está offline. Clique em "Entrar no Ponto".';
+}
+function isSameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function sumDayHours(offset){
+  var s=userSess(), total=0, target=new Date(); target.setDate(target.getDate()+offset);
+  s.list.forEach(it=>{ var d=new Date(it.start); if(isSameDay(d,target)) total+=(it.end-it.start); });
+  if(offset===0 && s.active){ var d2=new Date(s.active.start); if(isSameDay(d2,new Date())) total+=(Date.now()-s.active.start); }
+  return total;
+}
+function sumWeekHours(){
+  var s=userSess(), total=0, nowD=new Date(); var startOfWeek=new Date(nowD); startOfWeek.setDate(nowD.getDate()-nowD.getDay()); startOfWeek.setHours(0,0,0,0);
+  s.list.forEach(it=>{ var d=new Date(it.start); if(d>=startOfWeek) total+=(it.end-it.start); });
+  if(s.active){ var d2=new Date(s.active.start); if(d2>=startOfWeek) total+=(Date.now()-s.active.start); }
+  return total;
+}
+function sumMonthHours(){
+  var s=userSess(), total=0, nowD=new Date(), m=nowD.getMonth(), y=nowD.getFullYear();
+  s.list.forEach(it=>{ var d=new Date(it.start); if(d.getMonth()===m && d.getFullYear()===y) total+=(it.end-it.start); });
+  if(s.active){ var d2=new Date(s.active.start); if(d2.getMonth()===m && d2.getFullYear()===y) total+=(Date.now()-s.active.start); }
+  return total;
+}
+function drawWeekBar(){
+  var el=document.getElementById('barHoras'); if(!el) return; el.innerHTML='';
+  for(var i=0;i<7;i++){
+    var day=new Date(); day.setDate(day.getDate()-day.getDay()+i);
+    var ms=0, s=userSess();
+    s.list.forEach(it=>{ var d=new Date(it.start); if(isSameDay(d,day)) ms+=(it.end-it.start); });
+    if(isSameDay(day,new Date()) && s.active){ ms+=(Date.now()-s.active.start); }
+    var h=Math.min(100, Math.round((ms/3600000)*20));
+    var bar=document.createElement('div'); bar.style.height=h+'px'; el.appendChild(bar);
+  }
+}
+
+/* Calendário (privado) */
+var calRef=new Date();
+function initCalendar(){ calRef=new Date(); }
+function renderCalendar(){
+  document.getElementById('calTitle').innerHTML=mesNome(calRef.getMonth())+' '+calRef.getFullYear();
+  var grid=document.getElementById('calGrid'); grid.innerHTML='';
+  var y=calRef.getFullYear(), m=calRef.getMonth();
+  var first=new Date(y,m,1), start=first.getDay(), days=new Date(y,m+1,0).getDate();
+  var cells=start+days, total=Math.ceil(cells/7)*7;
+  for(var i=0;i<total;i++){
+    var cell=document.createElement('div'); cell.className='day';
+    var dayNum=i-start+1, inMonth=dayNum>=1&&dayNum<=days;
+    if(inMonth){
+      var d=new Date(y,m,dayNum); var iso=d.toISOString().slice(0,10);
+      cell.innerHTML='<div class="n">'+dayNum+'</div>';
+      var evts=db.calendar.filter(e=> e.dateISO.slice(0,10)===iso);
+      var hasDue = db.projects.some(p=> p.deadline && p.deadline.slice(0,10)===iso);
+      var dots=document.createElement('div');
+      if(evts.length){ var dot=document.createElement('span'); dot.className='dot evt'; dots.appendChild(dot); }
+      if(hasDue){ var dot2=document.createElement('span'); dot2.className='dot due'; dots.appendChild(dot2); }
+      cell.appendChild(dots);
+      cell.onclick=(function(dateISO){ return function(){ openDay(dateISO); }; })(iso);
+    } else { cell.style.opacity=.25; }
+    grid.appendChild(cell);
+  }
+}
+function prevMonth(){ calRef.setMonth(calRef.getMonth()-1); renderCalendar(); }
+function nextMonth(){ calRef.setMonth(calRef.getMonth()+1); renderCalendar(); }
+function openDay(dateISO){
+  var d=dateISO;
+  var items=[];
+  db.calendar.forEach(e=>{ if(e.dateISO.slice(0,10)===d) items.push(e); });
+  db.projects.forEach(p=>{ if(p.deadline && p.deadline.slice(0,10)===d) items.push({id:p.id,title:'Prazo: '+p.titulo,projectId:p.id,type:'entrega',public:false}); });
+  var txt='Dia '+d+'\n\n';
+  if(!items.length) txt+='(sem registros)\n';
+  items.forEach(it=>{ var pname= it.projectId?(' ['+(getProj(it.projectId)?getProj(it.projectId).titulo:'(removido)')+']'):''; txt+='• '+it.title+' — '+(it.type||'evento')+pname+(it.public?' [PÚBLICO]':'')+'\n'; });
+  var act=prompt(txt+"\n\nDigite:\n1) novo evento (título)\n2) nada (deixe vazio)",'');
+  if(act && act.trim()){
+    var pub=confirm('Tornar PÚBLICO este evento? OK=Sim');
+    db.calendar.push({id:gid(),dateISO:d+'T12:00:00.000Z',title:act.trim(),projectId:null,type:'evento',public:pub});
+    logActivity('Evento adicionado: '+act.trim()+' ('+d+')',currentUser); save(); renderCalendar();
+  }
+}
+
+/* Chat (igual base anterior, com vínculo de projeto) */
+var currentChannelId=null;
+function renderChatSide(){
+  var box=document.getElementById('listaCats'); if(!box) return; box.innerHTML='';
+  db.chat.categories.forEach(cat=>{
+    var wrap=document.createElement('div'); wrap.style.marginBottom='10px';
+    var head=document.createElement('div'); head.className='between';
+    head.innerHTML='<b>'+escapeHtml(cat.nome)+'</b>';
+    var bt=document.createElement('button'); bt.className='btn small secondary'; bt.innerHTML='+ Canal'; bt.onclick=function(){ novoCanal(cat.id); };
+    head.appendChild(bt); wrap.appendChild(head);
+    cat.channels.forEach(ch=>{
+      var c=document.createElement('div'); c.className='channel'+(currentChannelId===ch.id?' active':'');
+      c.innerHTML='# '+escapeHtml(ch.nome)+(ch.projectId?' <span class="chip">'+escapeHtml(getProj(ch.projectId)?.titulo||'(removido)')+'</span>':'');
+      c.onclick=function(){ openChannel(ch.id); }; wrap.appendChild(c);
+    });
+    box.appendChild(wrap);
+  });
+}
+function novaCategoria(){ var n=prompt('Nome da categoria:','Geral'); if(!n) return; db.chat.categories.push({id:gid(),nome:n,channels:[]}); logActivity('Categoria criada: '+n,currentUser); save(); renderChatSide(); }
+function novoCanal(catId){
+  var n=prompt('Nome do canal:','discussao'); if(!n) return;
+  var pid=pickProjeto('Vincular a projeto? (opcional)');
+  var cat=db.chat.categories.find(c=>c.id===catId);
+  var ch={id:gid(),nome:n,projectId:pid||null}; cat.channels.push(ch); db.chat.messages[ch.id]=[];
+  logActivity('Canal criado: '+n,currentUser); save(); renderChatSide(); openChannel(ch.id);
+}
+function openChannel(id){ currentChannelId=id; db.users[currentUser].last.lastChannelId=id; save(); renderChatSide(); renderChatMain(); }
+function renderChatMain(){
+  var tit=document.getElementById('titCanal'); if(!tit) return;
+  var chip=document.getElementById('chipProjeto'); chip.classList.add('hidden');
+  var msgs=document.getElementById('msgs'); msgs.innerHTML='';
+  var sel=document.getElementById('selProjetoMsg'); sel.innerHTML='<option value="">(sem vínculo)</option>';
+  db.projects.forEach(p=>{ var o=document.createElement('option'); o.value=p.id; o.text=p.titulo; sel.appendChild(o); });
+  if(!currentChannelId){ tit.innerHTML='Selecione um canal'; return; }
+  var ch=findChannel(currentChannelId); tit.innerHTML='# '+escapeHtml(ch.nome);
+  if(ch.projectId){ chip.classList.remove('hidden'); chip.innerHTML='Projeto: '+escapeHtml(getProj(ch.projectId)?.titulo||'(removido)'); sel.value=ch.projectId; }
+  (db.chat.messages[currentChannelId]||[]).forEach(m=>{
+    var d=new Date(m.ts); var div=document.createElement('div'); div.className='msg';
+    div.innerHTML='<div class="tiny"><b>'+escapeHtml(m.user)+'</b> — '+fmtDate(d)+' '+fmtTime(d) + (m.projectId?' <span class="chip">'+escapeHtml(getProj(m.projectId)?.titulo||'(removido)')+'</span>':'') +'</div><div>'+escapeHtml(m.txt)+'</div>';
+    msgs.appendChild(div);
+  });
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function enviarMsg(){
+  if(!currentChannelId) return alert('Selecione um canal');
+  var txt=document.getElementById('msgTxt').value; if(!txt.trim()) return;
+  var pid=document.getElementById('selProjetoMsg').value||null;
+  db.chat.messages[currentChannelId]=db.chat.messages[currentChannelId]||[];
+  db.chat.messages[currentChannelId].push({user:currentUser,txt:txt.trim(),ts:Date.now(),projectId:pid});
+  db.users[currentUser].last.lastChannelId=currentChannelId; db.users[currentUser].last.lastProjectId=pid; save();
+  logActivity('Msg no canal: '+(findChannel(currentChannelId)?.nome||'?'),currentUser);
+  document.getElementById('msgTxt').value=''; renderChatMain();
+}
+function findChannel(id){
+  for(var i=0;i<db.chat.categories.length;i++){ for(var j=0;j<db.chat.categories[i].channels.length;j++){ var ch=db.chat.categories[i].channels[j]; if(ch.id===id) return ch; } }
+  return null;
+}
+
+/* Tarefas */
+function renderTarefas(){
+  var colTodo=document.getElementById('colTodo'),colDoing=document.getElementById('colDoing'),colDone=document.getElementById('colDone');
+  if(!colTodo) return;
+  colTodo.innerHTML=colDoing.innerHTML=colDone.innerHTML='';
+  var fProj=document.getElementById('filtroProjeto'); fProj.innerHTML='<option value="">Todos projetos</option>';
+  db.projects.forEach(p=>{ var o=document.createElement('option'); o.value=p.id; o.text=p.titulo; fProj.appendChild(o); });
+  var fUser=document.getElementById('filtroUser'); fUser.innerHTML='<option value="">Todos</option>'; for(var u in db.users){ var o2=document.createElement('option'); o2.value=u; o2.text=u; fUser.appendChild(o2); } fUser.value=currentUser;
+  var pf=fProj.value||null, uf=fUser.value||null, counts={todo:0,doing:0,done:0};
+  db.tasks.forEach(t=>{
+    if(pf && t.projectId!==pf) return;
+    if(uf && t.assignee!==uf) return;
+    var card=document.createElement('div'); card.className='task';
+    var pName=t.projectId? (getProj(t.projectId)?.titulo||'(removido)') : 'Sem projeto';
+    card.innerHTML='<div style="font-weight:700">'+escapeHtml(t.titulo)+'</div><div class="tiny">'+escapeHtml(t.desc||'')+'</div>'+
+      '<div class="row tiny"><span class="chip">'+escapeHtml(pName)+'</span><span class="chip">'+escapeHtml(t.assignee)+'</span><span style="margin-left:auto">'+t.status.toUpperCase()+'</span></div>'+
+      '<div class="row" style="margin-top:6px"><button class="btn small secondary" onclick="editTarefa(\''+t.id+'\')">Editar</button>'+ (t.status!=='done'?'<button class="btn small" onclick="moveTarefa(\''+t.id+'\')">Avançar</button>':'')+'<button class="btn small ghost" onclick="delTarefa(\''+t.id+'\')">Excluir</button></div>';
+    if(t.status==='todo'){ counts.todo++; colTodo.appendChild(card); }
+    if(t.status==='doing'){ counts.doing++; colDoing.appendChild(card); }
+    if(t.status==='done'){ counts.done++; colDone.appendChild(card); }
+  });
+  document.getElementById('c1').innerHTML=counts.todo+' itens';
+  document.getElementById('c2').innerHTML=counts.doing+' itens';
+  document.getElementById('c3').innerHTML=counts.done+' itens';
+  var log=document.getElementById('logTarefas'); log.innerHTML='';
+  db.activity.forEach(a=>{ if(a.txt.includes('Tarefa')||a.txt.includes('status')){ var d=new Date(a.ts); var p=document.createElement('div'); p.className='tiny'; p.innerHTML='['+fmtDate(d)+' '+fmtTime(d)+'] '+escapeHtml(a.user)+': '+escapeHtml(a.txt); log.appendChild(p);} });
+  fProj.onchange=function(){ renderTarefas(); }; fUser.onchange=function(){ renderTarefas(); };
+}
+function novaTarefa(){
+  var titulo=prompt('Título da tarefa:','Nova tarefa'); if(!titulo) return;
+  var desc=prompt('Descrição (opcional):','')||'';
+  var pid=pickProjeto('Vincular a qual projeto? (opcional)');
+  var t=addTask({titulo:titulo,desc:desc||'',projectId:pid||null,assignee:currentUser,status:'todo'});
+  logActivity('Tarefa criada: '+t.titulo,currentUser); save(); renderTarefas(); renderRelatorios();
+}
+function addTask(t){ var nt={id:gid(),titulo:t.titulo,desc:t.desc||'',projectId:t.projectId||null,assignee:t.assignee||currentUser,status:t.status||'todo',ts:Date.now(),history:[]}; db.tasks.push(nt); return nt; }
+function editTarefa(id){
+  var t=db.tasks.find(x=>x.id===id); if(!t) return;
+  var novoTitulo=prompt('Editar título:',t.titulo); if(!novoTitulo) return; t.titulo=novoTitulo;
+  var novoDesc=prompt('Editar descrição:',t.desc||'')||''; t.desc=novoDesc;
+  var pid=pickProjeto('Mudar projeto? (vazio mantém)', t.projectId); if(pid!==undefined){ t.projectId=pid||null; }
+  var who=prompt('Atribuir a (Thauam/Lucy):',t.assignee)||t.assignee; t.assignee=who;
+  t.history.push({ts:Date.now(),txt:'Editado por '+currentUser}); logActivity('Tarefa editada: '+t.titulo,currentUser); save(); renderTarefas(); renderRelatorios();
+}
+function moveTarefa(id){
+  var t=db.tasks.find(x=>x.id===id); if(!t) return;
+  t.status=(t.status==='todo'?'doing':(t.status==='doing'?'done':'done'));
+  t.history.push({ts:Date.now(),txt:'Status → '+t.status}); logActivity('Tarefa "'+t.titulo+'" status: '+t.status,currentUser); save(); renderTarefas(); renderRelatorios();
+}
+function delTarefa(id){
+  if(!confirm('Excluir tarefa?')) return;
+  for(var i=0;i<db.tasks.length;i++){ if(db.tasks[i].id===id){ var t=db.tasks[i]; db.tasks.splice(i,1); logActivity('Tarefa removida: '+t.titulo,currentUser); break; } }
+  save(); renderTarefas(); renderRelatorios();
+}
+
+/* Projetos */
+function renderProjetos(){
+  var box=document.getElementById('listaProjetos'); if(!box) return; box.innerHTML='';
+  db.projects.forEach(p=>{
+    var c=document.createElement('div'); c.className='card';
+    var due=p.deadline? p.deadline.slice(0,10) : '—';
+    c.innerHTML='<div class="between"><b>'+escapeHtml(p.titulo)+'</b><span class="chip">'+escapeHtml(p.status||'—')+'</span></div>'+
+      '<div class="tiny muted" style="margin:6px 0">'+escapeHtml(p.desc||'')+'</div>'+
+      '<div class="row tiny"><span class="chip">'+escapeHtml(p.owner||'')+'</span>'+(p.tags||[]).map(t=>'<span class="chip">'+escapeHtml(t)+'</span>').join('')+'<span style="margin-left:auto">Prazo: '+due+'</span></div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn small" onclick="abrirChatProjeto(\''+p.id+'\')">Abrir Chat</button><button class="btn small secondary" onclick="editarProjeto(\''+p.id+'\')">Editar</button><button class="btn small ghost" onclick="excluirProjeto(\''+p.id+'\')">Excluir</button></div>';
+    box.appendChild(c);
+  });
+}
+function novoProjeto(){
+  var t=prompt('Título do projeto:','Novo projeto'); if(!t) return;
+  var d=prompt('Descrição:','')||'';
+  var pr=prompt('Prazo (AAAA-MM-DD) opcional:','');
+  var p={id:gid(),titulo:t,desc:d,status:'Em andamento',deadline:pr?pr+'T12:00:00.000Z':null,tags:[],owner:currentUser};
+  db.projects.push(p); logActivity('Projeto criado: '+t,currentUser); save(); renderProjetos(); renderCalendar(); fillProjetoSelects(); renderRelatorios();
+}
+function editarProjeto(id){
+  var p=getProj(id); if(!p) return;
+  var t=prompt('Editar título:',p.titulo); if(!t) return; p.titulo=t;
+  var d=prompt('Editar descrição:',p.desc||'')||''; p.desc=d;
+  var pr=prompt('Prazo (AAAA-MM-DD):',p.deadline?p.deadline.slice(0,10):''); p.deadline=pr?(pr+'T12:00:00.000Z'):null;
+  p.status=prompt('Status (Em andamento / Pausado / Concluído):',p.status||'Em andamento')||p.status;
+  var tags=prompt('Tags separadas por vírgula:',(p.tags||[]).join(','))||''; p.tags = tags? tags.split(',').map(x=>x.trim()) : [];
+  db.users[currentUser].last.lastProjectId=p.id; logActivity('Projeto editado: '+p.titulo,currentUser);
+  save(); renderProjetos(); renderCalendar(); fillProjetoSelects(); renderRelatorios();
+}
+function excluirProjeto(id){
+  if(!confirm('Excluir projeto?')) return;
+  db.projects=db.projects.filter(p=>p.id!==id);
+  db.chat.categories.forEach(cat=>{ cat.channels.forEach(ch=>{ if(ch.projectId===id) ch.projectId=null; }); });
+  db.calendar=db.calendar.filter(e=> e.projectId!==id);
+  logActivity('Projeto excluído',currentUser); save(); renderProjetos(); renderCalendar(); fillProjetoSelects(); renderRelatorios();
+}
+function getProj(id){ for(var i=0;i<db.projects.length;i++){ if(db.projects[i].id===id) return db.projects[i]; } return null; }
+function pickProjeto(label,current){
+  var names=db.projects.map(p=>p.titulo+' ['+p.id.slice(-4)+']').join('\n');
+  var pid=prompt((label||'Projeto?')+'\n'+(names?names+'\nDigite o ID final (últimos 4) ou deixe vazio:':'(sem projetos)'), current?current:'');
+  if(pid===null) return undefined; if(!pid) return null;
+  for(var i=0;i<db.projects.length;i++){ if(db.projects[i].id.slice(-4)===pid.slice(-4)) return db.projects[i].id; }
+  alert('Não encontrado. Deixando sem vínculo.'); return null;
+}
+function abrirChatProjeto(pid){
+  for(var c=0;c<db.chat.categories.length;c++){ for(var k=0;k<db.chat.categories[c].channels.length;k++){ var ch=db.chat.categories[c].channels[k]; if(ch.projectId===pid){ showArea('chat', document.querySelector('[data-area="chat"]')); openChannel(ch.id); return; } } }
+  var cat=db.chat.categories[0], p=getProj(pid); var ch={id:gid(),nome:'proj-'+(p?.titulo||'canal'),projectId:pid}; cat.channels.push(ch); db.chat.messages[ch.id]=[];
+  save(); showArea('chat', document.querySelector('[data-area="chat"]')); openChannel(ch.id);
+}
+function fillProjetoSelects(){
+  var sel=document.getElementById('selProjetoMsg'); if(sel){ sel.innerHTML='<option value="">(sem vínculo)</option>'; db.projects.forEach(p=>{ var o=document.createElement('option'); o.value=p.id; o.text=p.titulo; sel.appendChild(o); }); }
+  var f=document.getElementById('filtroProjeto'); if(f){ f.innerHTML='<option value="">Todos projetos</option>'; db.projects.forEach(p=>{ var o2=document.createElement('option'); o2.value=p.id; o2.text=p.titulo; f.appendChild(o2); }); }
+}
+
+/* Dashboard & Relatórios */
+function renderDashboard(){
+  var hoje=sumDayHours(0);
+  var s=userSess();
+  document.getElementById('statHorasHoje').innerHTML=hrs(hoje);
+  document.getElementById('statHorasLive').innerHTML= s.active ? '(contando ao vivo)' : '';
+  var todayCount=db.tasks.filter(t=> t.assignee===currentUser && isToday(t.ts)).length;
+  document.getElementById('statTasksHoje').innerHTML=todayCount;
+  var brk=partsByStatus(currentUser);
+  document.getElementById('statTasksBreak').innerHTML='A fazer: '+brk.todo+' • Fazendo: '+brk.doing+' • Feito: '+brk.done;
+  var lastP=db.users[currentUser].last.lastProjectId? getProj(db.users[currentUser].last.lastProjectId):null;
+  document.getElementById('statFoco').innerHTML= lastP? lastP.titulo : 'Sem foco definido';
+  document.getElementById('statFocoLink').innerHTML= lastP? '<a href="#" onclick="abrirChatProjeto(\''+lastP.id+'\')">Abrir chat do projeto</a>' : '';
+  var u=document.getElementById('ultimos'); u.innerHTML='';
+  var lch=db.users[currentUser].last.lastChannelId? findChannel(db.users[currentUser].last.lastChannelId):null;
+  if(lch){ var p=document.createElement('div'); p.innerHTML='<div class="row"><div># '+escapeHtml(lch.nome)+'</div><button class="btn small" onclick="openChannel(\''+lch.id+'\'); showArea(\'chat\',document.querySelector(\'[data-area="chat"]\'))">Abrir canal</button></div>'; u.appendChild(p); }
+  if(lastP){ var p2=document.createElement('div'); p2.innerHTML='<div class="row"><div>Projeto: <b>'+escapeHtml(lastP.titulo)+'</b></div><button class="btn small" onclick="abrirChatProjeto(\''+lastP.id+'\')">Abrir projeto</button></div>'; u.appendChild(p2); }
+  var info=document.createElement('div'); info.className='tiny'; info.innerHTML= s.active? ('Ponto ativo desde '+fmtTime(new Date(s.active.start))) : 'Ponto inativo'; u.appendChild(info);
+  var feed=document.getElementById('feed'); feed.innerHTML='';
+  for(var i=0;i<Math.min(12,db.activity.length);i++){ var a=db.activity[i], d=new Date(a.ts); var div=document.createElement('div'); div.className='row'; div.style.justifyContent='space-between'; div.innerHTML='<div>['+fmtDate(d)+' '+fmtTime(d)+'] '+escapeHtml(a.txt)+'</div><div class="tiny">'+escapeHtml(a.user)+'</div>'; feed.appendChild(div); }
+}
+function isToday(ts){ var d=new Date(ts), t=new Date(); return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate(); }
+function partsByStatus(user){ var o={todo:0,doing:0,done:0}; db.tasks.forEach(t=>{ if(user && t.assignee!==user) return; o[t.status]=(o[t.status]||0)+1; }); return o; }
+function abrirUltimos(){
+  var lastP=db.users[currentUser].last.lastProjectId, lastC=db.users[currentUser].last.lastChannelId;
+  if(lastC){ showArea('chat', document.querySelector('[data-area="chat"]')); openChannel(lastC); }
+  else if(lastP){ abrirChatProjeto(lastP); }
+  else alert('Sem histórico recente.');
+}
+function renderRelatorios(){
+  document.getElementById('rHorasHoje').innerHTML=hrs(sumDayHours(0));
+  document.getElementById('rHorasSemana').innerHTML=hrs(sumWeekHours());
+  document.getElementById('rHorasMes').innerHTML=hrs(sumMonthHours());
+  var s=partsByStatus(currentUser), box=document.getElementById('rTasksStats'); box.innerHTML='';
+  box.appendChild(statCard('A fazer',s.todo)); box.appendChild(statCard('Fazendo',s.doing)); box.appendChild(statCard('Feito',s.done));
+  var tbody=document.querySelector('#rFocoProj tbody'); tbody.innerHTML='';
+  var cutoff=Date.now()-7*86400e3, byProj={};
+  for(var chId in db.chat.messages){ (db.chat.messages[chId]||[]).forEach(m=>{ if(m.user!==currentUser) return; if(m.ts<cutoff) return; var pid=m.projectId||'none'; byProj[pid]=byProj[pid]||{msgs:0,tasks:0}; byProj[pid].msgs++; }); }
+  db.tasks.forEach(t=>{ if(t.assignee!==currentUser) return; if(t.ts<cutoff) return; var pid=t.projectId||'none'; byProj[pid]=byProj[pid]||{msgs:0,tasks:0}; byProj[pid].tasks++; });
+  for(var k in byProj){ var tr=document.createElement('tr'); var name=(k==='none'?'Sem vínculo':(getProj(k)?getProj(k).titulo:'(removido)')); tr.innerHTML='<td>'+escapeHtml(name)+'</td><td>'+byProj[k].msgs+'</td><td>'+byProj[k].tasks+'</td>'; tbody.appendChild(tr); }
+  var act=document.getElementById('rAtividade'); act.innerHTML=''; db.activity.forEach(item=>{ if(item.user!==currentUser) return; var d=new Date(item.ts); var p=document.createElement('div'); p.className='tiny'; p.innerHTML='['+fmtDate(d)+' '+fmtTime(d)+'] '+escapeHtml(item.txt); act.appendChild(p); });
+}
+function statCard(t,v){ var d=document.createElement('div'); d.className='stat'; d.innerHTML='<div class="muted tiny">'+t+'</div><div style="font-size:22px;font-weight:800">'+v+'</div>'; return d; }
+
+/* Export/Import — somente Admin (chamado da tela de Admin) */
+function exportar(){ var blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='hub-thauam-lucy.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+function importar(input){ var f=input.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ try{ db=JSON.parse(r.result); save(); alert('Importado com sucesso'); location.reload(); }catch(e){ alert('Arquivo inválido'); } }; r.readAsText(f); }
+
+/* Helpers */
+function startHeartbeat(){
+  stopHeartbeat();
+  heartbeatTimer=setInterval(()=>{ var s=userSess(); s.lastSeen=Date.now(); db.presence[currentUser]=Date.now(); save(); }, 30000);
+}
+function stopHeartbeat(){ if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer=null; } }
+
+/* ===== start ===== */
+load();
+function showSection(id){ ['loginView','publicView','adminView','appView'].forEach(x=>document.getElementById(x).classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); }
+</script>
+</body>
+</html>
